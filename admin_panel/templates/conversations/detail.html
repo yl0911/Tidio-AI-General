@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Conversation Detail{% endblock %}
+{% block page_title %}Conversation Detail{% endblock %}
+
+{% block content %}
+<div class="mb-3">
+    <a href="/conversations" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Conversations
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-chat-dots"></i> Messages</h6>
+            </div>
+            <div class="card-body chat-container" id="messagesContainer" style="max-height: 600px; overflow-y: auto;">
+                <p class="text-center text-muted">Loading conversation...</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-info-circle"></i> Details</h6>
+            </div>
+            <div class="card-body" id="conversationDetails">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+var convId = '{{ conv_id }}';
+
+function loadConversation() {
+    fetchJSON('/api/conversations/' + convId)
+        .then(function(data) {
+            var container = document.getElementById('messagesContainer');
+            var messages = data.messages || [];
+
+            if (messages.length === 0) {
+                container.innerHTML = '<p class="text-center text-muted">No messages in this conversation</p>';
+                return;
+            }
+
+            var html = '';
+            messages.forEach(function(msg) {
+                var isBot = msg.sender === 'bot' || msg.sender_type === 'bot';
+                var isVisitor = msg.sender === 'visitor' || msg.sender_type === 'visitor';
+                var align = isBot ? 'end' : 'start';
+                var bgColor = isBot ? 'bg-primary text-white' : isVisitor ? 'bg-light' : 'bg-info text-white';
+                var label = isBot ? 'Bot' : isVisitor ? 'Visitor' : (msg.sender || 'Unknown');
+
+                html += '<div class="mb-3 d-flex flex-column align-items-' + align + '">';
+                html += '<small class="text-muted mb-1">' + label + ' &middot; ' + formatTimestamp(msg.timestamp) + '</small>';
+                html += '<div class="chat-bubble ' + bgColor + ' p-2 px-3 rounded-3" style="max-width: 80%;">';
+                html += (msg.text || msg.content || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                html += '</div></div>';
+            });
+            container.innerHTML = html;
+            container.scrollTop = container.scrollHeight;
+
+            // Details panel
+            var details = document.getElementById('conversationDetails');
+            var dhtml = '<dl class="row mb-0">';
+            dhtml += '<dt class="col-sm-5">Visitor ID</dt><dd class="col-sm-7"><code>' + (data.visitor_id || '-') + '</code></dd>';
+            dhtml += '<dt class="col-sm-5">Email</dt><dd class="col-sm-7">' + (data.visitor_email || '-') + '</dd>';
+            dhtml += '<dt class="col-sm-5">Total Messages</dt><dd class="col-sm-7">' + (data.message_counts.total || 0) + '</dd>';
+            dhtml += '<dt class="col-sm-5">Bot Messages</dt><dd class="col-sm-7">' + (data.message_counts.bot || 0) + '</dd>';
+            dhtml += '<dt class="col-sm-5">Support Messages</dt><dd class="col-sm-7">' + (data.message_counts.support || 0) + '</dd>';
+            dhtml += '<dt class="col-sm-5">First Message</dt><dd class="col-sm-7">' + formatTimestamp(data.first_message_timestamp) + '</dd>';
+            dhtml += '<dt class="col-sm-5">Last Message</dt><dd class="col-sm-7">' + formatTimestamp(data.last_message_timestamp) + '</dd>';
+            dhtml += '</dl>';
+            details.innerHTML = dhtml;
+        })
+        .catch(function() {
+            document.getElementById('messagesContainer').innerHTML = '<p class="text-center text-danger">Failed to load conversation</p>';
+        });
+}
+
+document.addEventListener('DOMContentLoaded', loadConversation);
+</script>
+{% endblock %}

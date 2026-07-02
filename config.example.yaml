@@ -1,0 +1,166 @@
+# AI Bot General - Configuration Template
+# =======================================
+# Copy this file to config.yaml and fill in your values
+# Restart the service after modifying this file
+
+# Database
+# ============================================
+database:
+  uri: "mongodb://localhost:27017"
+  database_name: "ai_bot"
+
+# LLM Provider
+# ============================================
+# Supported: openai | anthropic | gemini | openai_compatible
+#   openai           - OpenAI API (GPT-4o, GPT-4o-mini, etc.)
+#   anthropic        - Anthropic Claude API
+#   gemini           - Google Gemini API
+#   openai_compatible - OpenAI-compatible (DeepSeek, Ollama, etc.)
+llm:
+  provider: "openai_compatible"
+  config:
+    api_key: "sk-..."
+    model: "deepseek/deepseek-chat"
+    base_url: "https://openrouter.ai/api/v1"  # For DeepSeek via OpenRouter
+    # base_url: "http://localhost:11434/v1"    # For Ollama
+    timeout_seconds: 120
+    max_retries: 3
+    temperature: 0.7
+    max_tokens: 4096
+
+# Embedding Provider
+# ============================================
+# Supported: local | openai
+#   local  - sentence-transformers 本地模型（零成本，推荐）
+#   openai - OpenAI embedding API（需 API Key，按量付费）
+embeddings:
+  provider: "local"
+  config:
+    # 本地 sentence-transformers 配置（默认，无需 API Key）
+    # 首次启动会自动下载模型（~80MB），之后使用本地缓存
+    model_name: "all-MiniLM-L6-v2"          # 384 维，速度快
+    # model_name: "all-mpnet-base-v2"       # 768 维，精度更高
+    # model_name: "paraphrase-multilingual-MiniLM-L12-v2"  # 384 维，多语言支持
+    device: "cpu"                            # cpu | cuda（有 GPU 时用 cuda 更快）
+    normalize_embeddings: false
+
+  # --- OpenAI Embedding API 方案（需要 API Key，取消注释切换） ---
+  # provider: "openai"
+  # config:
+  #   api_key: "sk-..."
+  #   model: "text-embedding-3-small"       # $0.02/百万 tokens
+  #   dimensions: 512
+  #   # base_url: "https://openrouter.ai/api/v1"  # 通过 OpenRouter 调用
+
+# Connector
+# ============================================
+# Supported: tidio | demo | custom
+connector:
+  name: "demo"
+  config: {}
+  # Tidio example:
+  # name: "tidio"
+  # config:
+  #   api_key: ""
+  #   public_key: ""
+  #   websocket_auth_token: ""
+  #   websocket_private_key: ""
+  #   operator_bot_id: 0
+
+# Prompt Management
+# ============================================
+prompt:
+  source: "mongodb"
+  mongodb_collection: "sources"
+  poll_interval_seconds: 30
+  sync_to_file: true
+  fallback_to_file: true
+
+# Message Processing
+# ============================================
+messaging:
+  delay_seconds: 10
+  batch_enabled: true
+  typing_indicator: true
+  max_batch_size: 10
+
+# Grace Period
+# ============================================
+grace_period:
+  enabled: true
+  operator_duration_minutes: 15
+  transfer_in_hours_minutes: 15
+  transfer_out_hours_minutes: 600
+  prechat_enabled: false
+  extension_minutes: 3
+  monitor_interval_seconds: 60
+  cleanup_after_hours: 1.0
+  analyze_on_expiry: true
+
+# Correlation System
+# ============================================
+correlation:
+  enabled: true
+  idle_timeout_minutes: 5
+  embeddings_enabled: true
+  embedding_threshold: 0.90
+  parallel_enrichment: true
+  cache_enabled: true
+  cache_ttl_hours: 24
+  debug_mode: false
+  steps:
+    extraction: true
+    deduplication: true
+    quality_assessment: true
+    metadata_extraction: true
+    validation: true
+    enrichment: true
+    profile_update: true
+    tag_management: true
+    cross_reference: true
+    database_save: true
+
+# Concurrency
+# ============================================
+concurrency:
+  max_bot_processing: 5
+  max_correlation_processing: 8
+
+# Admin Panel
+# ============================================
+admin_panel:
+  enabled: true
+  host: "0.0.0.0"
+  port: 5000
+  secret_key: "change-me-to-a-random-string"
+
+# Business Hours
+# ============================================
+business_hours:
+  enabled: false
+  timezone: "UTC"
+  start_hour: 9
+  end_hour: 18
+  weekdays_only: true
+
+# Deduplication
+# ============================================
+deduplication:
+  per_visitor_threshold: 0.88
+  embedding_threshold: 0.90
+  per_visitor_max_questions: 10
+
+# Memory Management
+# ============================================
+memory_management:
+  warning_threshold_mb: 800
+  critical_threshold_mb: 1200
+  max_logged_pair_hashes: 10000
+  max_visitor_locks: 500
+  max_grace_periods: 1000
+
+# Logging
+# ============================================
+logging:
+  level: "INFO"
+  console_enabled: true

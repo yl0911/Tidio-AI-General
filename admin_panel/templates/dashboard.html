@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Total Conversations</p>
+                        <h3 class="mb-0" id="totalConversations">--</h3>
+                    </div>
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-chat-dots"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Total Visitors</p>
+                        <h3 class="mb-0" id="totalVisitors">--</h3>
+                    </div>
+                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Total Tags</p>
+                        <h3 class="mb-0" id="totalTags">--</h3>
+                    </div>
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-tags"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Today's Conversations</p>
+                        <h3 class="mb-0" id="todayConversations">--</h3>
+                    </div>
+                    <div class="stat-icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-calendar-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card stat-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <p class="text-muted mb-1 small">Admin Chats</p>
+                        <h3 class="mb-0" id="adminChats">--</h3>
+                    </div>
+                    <div class="stat-icon bg-danger bg-opacity-10 text-danger">
+                        <i class="bi bi-person-badge"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Recent Errors</h6>
+                <a href="/settings" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr><th>Time</th><th>Type</th><th>Severity</th><th>Message</th></tr>
+                        </thead>
+                        <tbody id="recentErrorsBody">
+                            <tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-activity"></i> Error Stats</h6>
+            </div>
+            <div class="card-body" id="errorStatsBody">
+                <p class="text-muted text-center">Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetchJSON('/api/analytics/overview')
+        .then(data => {
+            document.getElementById('totalConversations').textContent = data.total_conversations.toLocaleString();
+            document.getElementById('totalVisitors').textContent = data.total_visitors.toLocaleString();
+            document.getElementById('totalTags').textContent = data.total_tags.toLocaleString();
+            document.getElementById('todayConversations').textContent = data.today_conversations.toLocaleString();
+            if (document.getElementById('adminChats')) {
+                document.getElementById('adminChats').textContent = (data.admin_chats || 0).toLocaleString();
+            }
+        })
+        .catch(err => console.error('Failed to load overview:', err));
+
+    fetchJSON('/api/errors?per_page=5')
+        .then(data => {
+            const tbody = document.getElementById('recentErrorsBody');
+            if (data.errors && data.errors.length > 0) {
+                tbody.innerHTML = data.errors.map(e =>
+                    '<tr><td class="text-nowrap">' + formatTimestamp(e.timestamp) + '</td>' +
+                    '<td><span class="badge bg-secondary">' + (e.error_type || 'Unknown') + '</span></td>' +
+                    '<td><span class="badge bg-' + (e.severity === 'critical' ? 'danger' : e.severity === 'warning' ? 'warning' : 'info') + '">' + e.severity + '</span></td>' +
+                    '<td class="text-truncate" style="max-width:300px">' + (e.message || '') + '</td></tr>'
+                ).join('');
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-success py-3"><i class="bi bi-check-circle"></i> No errors</td></tr>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('recentErrorsBody').innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load</td></tr>';
+        });
+
+    fetchJSON('/api/errors/stats')
+        .then(data => {
+            const body = document.getElementById('errorStatsBody');
+            let html = '<div class="d-flex justify-content-between mb-2"><span>Total</span><strong>' + data.total + '</strong></div>';
+            html += '<div class="d-flex justify-content-between mb-3"><span>Unresolved</span><strong class="text-danger">' + data.unresolved + '</strong></div>';
+            html += '<hr><h6 class="small text-muted">By Severity</h6>';
+            if (data.by_severity) {
+                for (const [sev, count] of Object.entries(data.by_severity)) {
+                    html += '<div class="d-flex justify-content-between mb-1"><span class="badge bg-' + (sev === 'critical' ? 'danger' : sev === 'warning' ? 'warning' : 'secondary') + '">' + sev + '</span><span>' + count + '</span></div>';
+                }
+            }
+            body.innerHTML = html;
+        })
+        .catch(() => {
+            document.getElementById('errorStatsBody').innerHTML = '<p class="text-muted text-center">Failed to load</p>';
+        });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-database"></i> Database</h6>
+            </div>
+            <div class="card-body" id="dbStatsBody">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-cpu"></i> LLM Provider</h6>
+            </div>
+            <div class="card-body" id="llmBody">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-sliders"></i> Configuration</h6>
+            </div>
+            <div class="card-body" id="configBody">
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent">
+                <h6 class="mb-0"><i class="bi bi-hdd-stack"></i> System Info</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Platform</dt>
+                    <dd class="col-sm-7">AI Bot General v2.0</dd>
+                    <dt class="col-sm-5">Python</dt>
+                    <dd class="col-sm-7">3.10+</dd>
+                    <dt class="col-sm-5">Database</dt>
+                    <dd class="col-sm-7">MongoDB</dd>
+                    <dt class="col-sm-5">Admin Panel</dt>
+                    <dd class="col-sm-7">Flask + Bootstrap 5</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load DB stats
+    fetchJSON('/api/config/db-stats')
+        .then(function(data) {
+            var body = document.getElementById('dbStatsBody');
+            var html = '<dl class="row mb-0">';
+            html += '<dt class="col-sm-5">Database</dt><dd class="col-sm-7">' + (data.database_name || 'ai_bot') + '</dd>';
+            html += '<dt class="col-sm-5">Server</dt><dd class="col-sm-7"><code>' + (data.server || '-') + '</code></dd>';
+            var collections = ['conversations', 'visitor_data', 'tags', 'sources', 'question_embeddings', 'error_logs', 'dailyReports'];
+            collections.forEach(function(c) {
+                if (data[c] !== undefined) {
+                    html += '<dt class="col-sm-5">' + c + '</dt><dd class="col-sm-7"><span class="badge bg-secondary">' + data[c].toLocaleString() + '</span> docs</dd>';
+                }
+            });
+            html += '</dl>';
+            body.innerHTML = html;
+        })
+        .catch(function() {
+            document.getElementById('dbStatsBody').innerHTML = '<p class="text-danger">Failed to load database stats</p>';
+        });
+
+    // Load config
+    fetchJSON('/api/config')
+        .then(function(data) {
+            var body = document.getElementById('configBody');
+            var html = '';
+
+            if (data.connector) {
+                html += '<h6 class="small text-muted mt-0">Connector</h6>';
+                html += '<p>Name: <strong>' + data.connector.name + '</strong></p>';
+            }
+            if (data.messaging) {
+                html += '<h6 class="small text-muted">Messaging</h6>';
+                html += '<p>Delay: ' + data.messaging.delay_seconds + 's | Batch: ' + (data.messaging.batch_enabled ? 'On' : 'Off') + ' | Max batch: ' + data.messaging.max_batch_size + '</p>';
+            }
+            if (data.concurrency) {
+                html += '<h6 class="small text-muted">Concurrency</h6>';
+                html += '<p>Bot: ' + data.concurrency.max_bot_processing + ' | Correlation: ' + data.concurrency.max_correlation_processing + '</p>';
+            }
+            if (data.admin_panel) {
+                html += '<h6 class="small text-muted">Admin Panel</h6>';
+                html += '<p>Host: ' + data.admin_panel.host + ':' + data.admin_panel.port + '</p>';
+            }
+
+            body.innerHTML = html || '<p class="text-muted">No configuration loaded</p>';
+
+            // LLM info
+            if (data.llm) {
+                var llmBody = document.getElementById('llmBody');
+                var lhtml = '<dl class="row mb-0">';
+                lhtml += '<dt class="col-sm-5">Provider</dt><dd class="col-sm-7">' + data.llm.provider + '</dd>';
+                lhtml += '<dt class="col-sm-5">Model</dt><dd class="col-sm-7"><code>' + data.llm.model + '</code></dd>';
+                lhtml += '<dt class="col-sm-5">Temperature</dt><dd class="col-sm-7">' + data.llm.temperature + '</dd>';
+                lhtml += '<dt class="col-sm-5">Max Tokens</dt><dd class="col-sm-7">' + data.llm.max_tokens + '</dd>';
+                lhtml += '<dt class="col-sm-5">Timeout</dt><dd class="col-sm-7">' + data.llm.timeout_seconds + 's</dd>';
+                lhtml += '</dl>';
+                llmBody.innerHTML = lhtml;
+            }
+        })
+        .catch(function() {
+            document.getElementById('configBody').innerHTML = '<p class="text-danger">Failed to load configuration</p>';
+            document.getElementById('llmBody').innerHTML = '<p class="text-danger">Failed to load</p>';
+        });
+});
+</script>
+{% endblock %}

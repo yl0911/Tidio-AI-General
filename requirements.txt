@@ -1,0 +1,31 @@
+# Core
+pyyaml>=6.0
+pydantic>=2.0
+pymongo>=4.6.0
+colorama>=0.4.6
+pytz
+
+# Async / HTTP
+aiohttp>=3.9.0
+aiofiles>=23.0
+httpx>=0.25.0
+websockets>=12.0
+
+# Admin Panel (Flask)
+flask>=3.0
+flask-cors>=4.0
+
+# AI / NLP
+numpy>=1.24
+requests>=2.31
+sentence-transformers>=2.2.0  # 本地 Embedding（默认，替代 OpenAI API）
+
+# Utilities
+psutil>=5.9
+tldextract>=5.0
+beautifulsoup4>=4.12
+markdownify>=0.11
+
+# Testing
+pytest>=7.0
+pytest-asyncio>=0.21
